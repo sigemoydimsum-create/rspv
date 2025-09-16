@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>RSVP Wedding</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-b from-pink-100 via-yellow-50 to-rose-100 min-h-screen flex items-center justify-center p-6">
+
+  <div class="max-w-2xl w-full bg-white/80 backdrop-blur-md rounded-3xl shadow-2xl p-8 border-4 border-cream">
+    <h1 class="text-3xl font-bold text-center text-rose-600 mb-6">💌 RSVP Wedding</h1>
+    
+    <!-- FORM RSVP -->
+    <form id="rsvpForm" class="space-y-4">
+      <div>
+        <label class="block font-semibold text-gray-700">Nama</label>
+        <input type="text" id="guestName" required class="w-full p-3 rounded-xl border">
+      </div>
+      <div>
+        <label class="block font-semibold text-gray-700">Jumlah Tamu</label>
+        <input type="number" id="guestCount" min="1" required class="w-full p-3 rounded-xl border">
+      </div>
+      <div>
+        <label class="block font-semibold text-gray-700">Konfirmasi Kehadiran</label>
+        <div class="flex space-x-6 mt-2">
+          <label><input type="radio" name="attendance" value="Hadir" required> Hadir</label>
+          <label><input type="radio" name="attendance" value="Tidak-Hadir"> Tidak Hadir</label>
+        </div>
+      </div>
+      <div>
+        <label class="block font-semibold text-gray-700">Ucapan / Komentar</label>
+        <textarea id="message" rows="3" class="w-full p-3 rounded-xl border"></textarea>
+      </div>
+      <button type="submit" class="w-full py-3 bg-rose-500 text-white rounded-xl font-semibold hover:bg-rose-600 transition">Kirim RSVP</button>
+    </form>
+
+    <!-- RINGKASAN KEHADIRAN -->
+    <div class="bg-white/90 rounded-3xl shadow-lg p-6 border-2 border-rose-200 mt-8">
+      <h2 class="text-2xl font-bold text-center text-rose-700 mb-4">📊 Ringkasan Kehadiran</h2>
+      <div class="flex justify-around text-lg">
+        <p class="text-green-600 font-semibold">Hadir: <span id="attendingCount">0</span></p>
+        <p class="text-red-600 font-semibold">Tidak Hadir: <span id="notAttendingCount">0</span></p>
+      </div>
+    </div>
+
+    <!-- KOMENTAR TAMU -->
+    <div class="bg-white/90 rounded-3xl shadow-lg p-6 border-2 border-yellow-200 mt-6">
+      <h3 class="text-xl font-bold text-center text-yellow-800 mb-4">💬 Ucapan & Doa</h3>
+      <div id="comments" class="space-y-4 max-h-64 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <script>
+  const scriptURL = "https://script.google.com/macros/s/AKfycbx5OLMds5tqu4koIPrH2FF5_3_yby7Hf85dk-Tf-BKFP4b2eNrz4PBOpqm5Eh1SwPRC5A/exec";
+  // Submit RSVP
+  document.getElementById('rsvpForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const data = {
+      name: document.getElementById('guestName').value,
+      count: document.getElementById('guestCount').value,
+      attendance: document.querySelector('input[name="attendance"]:checked').value,
+      message: document.getElementById('message').value
+    };
+
+    fetch(scriptURL, {
+      method: 'POST',
+      headers: { "Content-Type": "text/plain;charset=UTF-8" },
+      body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(response => {
+      alert("Terima kasih! Konfirmasi Anda sudah tersimpan ♥");
+      document.getElementById('rsvpForm').reset();
+      loadRSVPData(); // refresh data
+    })
+    .catch(error => {
+      alert("Error: " + error.message);
+    });
+  });
+
+  // Ambil data RSVP dari Google Sheets
+  function loadRSVPData() {
+    fetch(scriptURL)
+      .then(res => res.json())
+      .then(data => {
+        // Update ringkasan
+        document.getElementById("attendingCount").textContent = data.totalHadir;
+        document.getElementById("notAttendingCount").textContent = data.totalTidak;
+
+        // Update komentar
+        const commentsDiv = document.getElementById("comments");
+        commentsDiv.innerHTML = "";
+        data.list.forEach(item => {
+          if (item.message) {
+            const div = document.createElement("div");
+            div.className = "p-4 bg-rose-50 rounded-2xl shadow";
+            div.innerHTML = `<p class="font-semibold text-rose-600">${item.name} (${item.attendance})</p>
+                             <p class="text-gray-700 italic">“${item.message}”</p>`;
+            commentsDiv.appendChild(div);
+          }
+        });
+      })
+      .catch(err => console.error("Error load data:", err));
+  }
+
+  // Load data saat halaman dibuka
+  window.onload = loadRSVPData;
+  </script>
+</body>
+</html>
